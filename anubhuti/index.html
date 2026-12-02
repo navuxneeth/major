@@ -11,10 +11,19 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet" />
     <title>Almari</title>
-    <script type="module" crossorigin src="./assets/index-DGy6MwwR.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-URWZj41V.css">
+    <script type="module" crossorigin src="./assets/index-1F4QnNz0.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BWCbPbBO.css">
   </head>
   <body>
+    <script>
+      /* Decide before React loads, so a phone never flashes the drawn frame. */
+      (function () {
+        var m = /Android|iPhone|iPod|Mobile|IEMobile|Opera Mini|webOS|BlackBerry/i.test(navigator.userAgent);
+        var c = (window.matchMedia && (matchMedia("(pointer: coarse)").matches || matchMedia("(hover: none)").matches));
+        var s = Math.min(screen.width, screen.height);
+        if (window.innerWidth < 640 || m || (c && s < 820)) document.documentElement.classList.add("is-phone");
+      })();
+    </script>
     <div id="root"></div>
   </body>
 </html>
