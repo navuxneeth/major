@@ -169,9 +169,11 @@ function Shell() {
 function isPhoneDevice() {
   if (typeof window === "undefined") return false;
   const w = window.innerWidth, h = window.innerHeight;
-  const touch = window.matchMedia?.("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
-  const uaMobile = /Android|iPhone|iPod|Mobile|IEMobile|Opera Mini/i.test(navigator.userAgent) || (navigator as any).userAgentData?.mobile === true;
-  return w < 640 || uaMobile || (touch && Math.min(w, h) < 820);
+  const sw = window.screen?.width ?? w, sh = window.screen?.height ?? h;
+  const coarse = !!window.matchMedia?.("(pointer: coarse)").matches || !!window.matchMedia?.("(hover: none)").matches;
+  const uaMobile = /Android|iPhone|iPod|Mobile|IEMobile|Opera Mini|webOS|BlackBerry/i.test(navigator.userAgent) || (navigator as any).userAgentData?.mobile === true;
+  // screen.* is the real device size even when the browser fakes a desktop-width page ("Desktop site").
+  return w < 640 || uaMobile || (coarse && Math.min(sw, sh) < 820);
 }
 function useIsPhone() {
   const [p, setP] = useState(isPhoneDevice);

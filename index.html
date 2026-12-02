@@ -13,6 +13,15 @@
     <title>Almari</title>
   </head>
   <body>
+    <script>
+      /* Decide before React loads, so a phone never flashes the drawn frame. */
+      (function () {
+        var m = /Android|iPhone|iPod|Mobile|IEMobile|Opera Mini|webOS|BlackBerry/i.test(navigator.userAgent);
+        var c = (window.matchMedia && (matchMedia("(pointer: coarse)").matches || matchMedia("(hover: none)").matches));
+        var s = Math.min(screen.width, screen.height);
+        if (window.innerWidth < 640 || m || (c && s < 820)) document.documentElement.classList.add("is-phone");
+      })();
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
