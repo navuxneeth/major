@@ -19,7 +19,12 @@
         var m = /Android|iPhone|iPod|Mobile|IEMobile|Opera Mini|webOS|BlackBerry/i.test(navigator.userAgent);
         var c = (window.matchMedia && (matchMedia("(pointer: coarse)").matches || matchMedia("(hover: none)").matches));
         var s = Math.min(screen.width, screen.height);
-        if (window.innerWidth < 640 || m || (c && s < 820)) document.documentElement.classList.add("is-phone");
+        if (window.innerWidth < 640 || m || (c && s < 820)) {
+          document.documentElement.classList.add("is-phone");
+          /* Lock zoom on phones so the drawn phone cannot be pinched or dragged around. */
+          var v = document.querySelector('meta[name="viewport"]');
+          if (v) v.setAttribute("content", "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover");
+        }
       })();
     </script>
     <div id="root"></div>

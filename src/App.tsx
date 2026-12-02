@@ -84,7 +84,6 @@ function PhoneApp() {
   const { route, settings, go, data } = useStore();
   const scroller = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
-  const phone = useIsPhone();
   useEffect(() => { scroller.current?.scrollTo({ top: 0 }); setScrolled(false); }, [route.path]);
   const top = route.parts[0] ?? "";
   const hideNav = ["add", "counter", "share", "phone", "lend"].includes(top);
@@ -104,7 +103,7 @@ function PhoneApp() {
         </motion.button>
       )}
       <div className={`pointer-events-none absolute inset-x-0 top-0 z-[75] bg-white/85 backdrop-blur-xl transition-opacity duration-200 ${scrolled ? "opacity-100" : "opacity-0"}`} style={{ height: "var(--top)" }} aria-hidden />
-      <div className={`pointer-events-none absolute inset-x-0 top-0 z-[80] h-[54px] items-center justify-between px-8 pt-1 text-[15px] font-semibold ${phone ? "hidden" : "flex"}`} aria-hidden>
+      <div className={`pointer-events-none absolute inset-x-0 top-0 z-[80] h-[54px] items-center justify-between px-8 pt-1 text-[15px] font-semibold flex`} aria-hidden>
         <span>9:41</span>
         <span className="absolute top-[11px] left-1/2 h-[30px] w-[110px] -translate-x-1/2 rounded-full bg-black" />
         <span className="flex items-center gap-1.5">
@@ -140,10 +139,14 @@ function Shell() {
     window.history.replaceState(null, "", window.location.pathname + window.location.hash);
   }, []); // eslint-disable-line
 
-  if (page === "lab") return <div className="relative min-h-full"><Lab /><Toast fixed /></div>;
-  if (page === "print") return <PrintSheet />;
+  if (page === "lab") return <div className="relative h-full overflow-y-auto"><Lab /><Toast fixed /></div>;
+  if (page === "print") return <div className="h-full overflow-y-auto"><PrintSheet /></div>;
 
-  if (phone) return <div className="h-full w-full"><PhoneApp /></div>;
+  if (phone) return (
+    <div className="fixed inset-0 flex items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_20%_20%,#F6E7C8_0,transparent_45%),radial-gradient(circle_at_85%_80%,#D7E9E2_0,transparent_40%)]">
+      <PhoneFrame fit><PhoneApp /></PhoneFrame>
+    </div>
+  );
   const pill = (on: boolean) => `h-11 rounded-full border-2 px-4 font-semibold ${on ? "border-brand bg-brand text-white" : "border-hair bg-white"}`;
   return (
     <div className="flex h-full items-center justify-center gap-12 bg-[radial-gradient(circle_at_20%_20%,#F6E7C8_0,transparent_45%),radial-gradient(circle_at_85%_80%,#D7E9E2_0,transparent_40%)] lg:px-8">
@@ -188,16 +191,20 @@ function useIsPhone() {
 
 /** On a computer the phone keeps its real shape (an iPhone screen plus the frame) and scales to about 90% of the window height, so it never looks squished. On a phone it fills the screen. */
 const FRAME_W = 412, FRAME_H = 864;
-function PhoneFrame({ children }: { children: ReactNode }) {
-  const [vp, setVp] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
+function PhoneFrame({ children, fit = false }: { children: ReactNode; fit?: boolean }) {
+  const read = () => ({ w: window.visualViewport?.width ?? window.innerWidth, h: window.visualViewport?.height ?? window.innerHeight });
+  const [vp, setVp] = useState(read);
   useEffect(() => {
-    const on = () => setVp({ w: window.innerWidth, h: window.innerHeight });
+    const on = () => setVp(read());
     window.addEventListener("resize", on);
-    return () => window.removeEventListener("resize", on);
+    window.addEventListener("orientationchange", on);
+    window.visualViewport?.addEventListener("resize", on);
+    return () => { window.removeEventListener("resize", on); window.removeEventListener("orientationchange", on); window.visualViewport?.removeEventListener("resize", on); };
   }, []);
-  const phone = useIsPhone();
-  if (phone) return <div className="h-full w-full">{children}</div>;
-  const scale = Math.min(1.15, (vp.h * 0.9) / FRAME_H);
+  /* On a computer: about 90% of the window height. On a phone: the whole frame fits inside the screen, with a small margin, so nothing scrolls or pans. */
+  const scale = fit
+    ? Math.min((vp.w - 16) / FRAME_W, (vp.h - 16) / FRAME_H)
+    : Math.min(1.15, (vp.h * 0.9) / FRAME_H);
   return (
     <div className="shrink-0" style={{ width: FRAME_W * scale, height: FRAME_H * scale }}>
       <div className="overflow-hidden rounded-[44px] border-[10px] border-ink shadow-2xl" style={{ width: FRAME_W, height: FRAME_H, transform: `scale(${scale})`, transformOrigin: "top left" }}>
