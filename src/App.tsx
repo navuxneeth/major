@@ -32,22 +32,22 @@ function Nav() {
         { to: "more", icon: Menu, label: t("more") },
       ];
   return (
-    <nav className="no-print pointer-events-none absolute inset-x-0 bottom-0 z-30 flex items-end gap-3 px-4 pb-[max(env(safe-area-inset-bottom),14px)]">
-      <div className="pointer-events-auto flex flex-1 items-center rounded-full bg-[#EFEFF2] p-1.5 shadow-[0_12px_30px_-14px_rgba(0,0,0,0.35)] ring-1 ring-black/5">
+    <nav className="no-print pointer-events-none absolute inset-x-0 bottom-0 z-30 flex items-end gap-3 px-4 pb-[max(env(safe-area-inset-bottom),14px)] pt-16">
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgba(255,255,255,1)_0%,rgba(255,255,255,0.97)_38%,rgba(255,255,255,0.75)_62%,rgba(255,255,255,0)_100%)]" />
+      <div className="pointer-events-auto relative flex flex-1 items-center rounded-full bg-[#EFEFF2] p-1.5 shadow-[0_18px_44px_-10px_rgba(0,0,0,0.38),0_4px_14px_rgba(0,0,0,0.10)] ring-1 ring-black/[0.06]">
         {items.map((i) => {
           const on = top === i.to;
           return (
-            <motion.button key={i.to} whileTap={{ scale: 0.9 }} onClick={() => go(i.to)} aria-current={on ? "page" : undefined}
-              className="relative flex h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[0.82rem] font-semibold">
+            <motion.button key={i.to} whileTap={{ scale: 0.9 }} onClick={() => go(i.to)} aria-current={on ? "page" : undefined} aria-label={i.label} title={i.label}
+              className="relative flex h-14 flex-1 items-center justify-center rounded-full">
               {on && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full bg-white shadow-[0_2px_10px_rgba(0,0,0,0.1)]" transition={{ type: "spring", stiffness: 420, damping: 32 }} />}
-              <i.icon size={22} strokeWidth={on ? 2.5 : 2} className={`relative ${on ? "text-brand" : "text-ink"}`} />
-              <span className="relative text-ink">{i.label}</span>
+              <i.icon size={25} strokeWidth={on ? 2.5 : 2} className={`relative ${on ? "text-brand" : "text-ink"}`} />
             </motion.button>
           );
         })}
       </div>
       <motion.button whileTap={{ scale: 0.88 }} onClick={() => go("add")} aria-label={t("add")}
-        className="pointer-events-auto flex h-[66px] w-[66px] shrink-0 items-center justify-center rounded-full bg-brand text-white shadow-[0_14px_28px_-12px_rgba(40,80,20,0.6)]">
+        className="pointer-events-auto relative flex h-[66px] w-[66px] shrink-0 items-center justify-center rounded-full bg-brand text-white shadow-[0_14px_28px_-12px_rgba(40,80,20,0.6)]">
         <Plus size={30} />
       </motion.button>
     </nav>
@@ -84,6 +84,7 @@ function PhoneApp() {
   const { route, settings, go, data } = useStore();
   const scroller = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
+  const phone = useIsPhone();
   useEffect(() => { scroller.current?.scrollTo({ top: 0 }); setScrolled(false); }, [route.path]);
   const top = route.parts[0] ?? "";
   const hideNav = ["add", "counter", "share", "phone", "lend"].includes(top);
@@ -103,7 +104,7 @@ function PhoneApp() {
         </motion.button>
       )}
       <div className={`pointer-events-none absolute inset-x-0 top-0 z-[75] bg-white/85 backdrop-blur-xl transition-opacity duration-200 ${scrolled ? "opacity-100" : "opacity-0"}`} style={{ height: "var(--top)" }} aria-hidden />
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-[80] hidden h-[54px] items-center justify-between px-8 pt-1 text-[15px] font-semibold sm:flex" aria-hidden>
+      <div className={`pointer-events-none absolute inset-x-0 top-0 z-[80] h-[54px] items-center justify-between px-8 pt-1 text-[15px] font-semibold ${phone ? "hidden" : "flex"}`} aria-hidden>
         <span>9:41</span>
         <span className="absolute top-[11px] left-1/2 h-[30px] w-[110px] -translate-x-1/2 rounded-full bg-black" />
         <span className="flex items-center gap-1.5">
@@ -123,6 +124,7 @@ function PhoneApp() {
 function Shell() {
   const { route, setSettings, settings, go, reset, showToast } = useStore();
   const page = route.parts[0];
+  const phone = useIsPhone();
 
   /* Test links: ?fresh=1&as=keeper|helper&lang=en|hi start a participant on clean sample data. */
   useEffect(() => {
@@ -141,6 +143,7 @@ function Shell() {
   if (page === "lab") return <div className="relative min-h-full"><Lab /><Toast fixed /></div>;
   if (page === "print") return <PrintSheet />;
 
+  if (phone) return <div className="h-full w-full"><PhoneApp /></div>;
   const pill = (on: boolean) => `h-11 rounded-full border-2 px-4 font-semibold ${on ? "border-brand bg-brand text-white" : "border-hair bg-white"}`;
   return (
     <div className="flex h-full items-center justify-center gap-12 bg-[radial-gradient(circle_at_20%_20%,#F6E7C8_0,transparent_45%),radial-gradient(circle_at_85%_80%,#D7E9E2_0,transparent_40%)] lg:px-8">
@@ -162,6 +165,25 @@ function Shell() {
   );
 }
 
+/** True on an actual phone or tablet-sized touch device (any orientation), or any narrow window. Then the app fills the screen, with no drawn phone frame. */
+function isPhoneDevice() {
+  if (typeof window === "undefined") return false;
+  const w = window.innerWidth, h = window.innerHeight;
+  const touch = window.matchMedia?.("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
+  const uaMobile = /Android|iPhone|iPod|Mobile|IEMobile|Opera Mini/i.test(navigator.userAgent) || (navigator as any).userAgentData?.mobile === true;
+  return w < 640 || uaMobile || (touch && Math.min(w, h) < 820);
+}
+function useIsPhone() {
+  const [p, setP] = useState(isPhoneDevice);
+  useEffect(() => {
+    const on = () => setP(isPhoneDevice());
+    window.addEventListener("resize", on);
+    window.addEventListener("orientationchange", on);
+    return () => { window.removeEventListener("resize", on); window.removeEventListener("orientationchange", on); };
+  }, []);
+  return p;
+}
+
 /** On a computer the phone keeps its real shape (an iPhone screen plus the frame) and scales to about 90% of the window height, so it never looks squished. On a phone it fills the screen. */
 const FRAME_W = 412, FRAME_H = 864;
 function PhoneFrame({ children }: { children: ReactNode }) {
@@ -171,7 +193,8 @@ function PhoneFrame({ children }: { children: ReactNode }) {
     window.addEventListener("resize", on);
     return () => window.removeEventListener("resize", on);
   }, []);
-  if (vp.w < 640) return <div className="h-full w-full">{children}</div>;
+  const phone = useIsPhone();
+  if (phone) return <div className="h-full w-full">{children}</div>;
   const scale = Math.min(1.15, (vp.h * 0.9) / FRAME_H);
   return (
     <div className="shrink-0" style={{ width: FRAME_W * scale, height: FRAME_H * scale }}>
